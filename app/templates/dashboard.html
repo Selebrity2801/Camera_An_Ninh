@@ -1,0 +1,272 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Dashboard - SecureVision{% endblock %}
+{% block page %}dashboard{% endblock %}
+
+{% block body %}
+{% set user_label = user.full_name if user.full_name else user.email %}
+<div class="dashboard-shell monitor-dashboard">
+    <header class="topbar glass-card monitor-topbar">
+        <div class="monitor-brand">
+            <div class="monitor-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"></path>
+                </svg>
+            </div>
+            <div class="monitor-brand-copy">
+                <h1>Hệ thống giám sát an ninh</h1>
+                <div class="monitor-inline-status">
+                    <span class="monitor-status-dot"></span>
+                    <span id="socketState">System Operational</span>
+                    <span class="monitor-clock" id="currentTime">--:--:--</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="monitor-userbar">
+            <span class="monitor-user">{{ user_label }}</span>
+            <a class="ghost-btn monitor-logout" href="/logout" aria-label="Dang xuat">↗</a>
+        </div>
+    </header>
+
+    {% if not recognition_available %}
+    <div class="alert-banner warning monitor-warning">
+        Engine nhan dien chua san sang. App van stream va ghi video, nhung known/unknown hien chua hoat dong. Kiem tra dependency AI hoac duong dan {{ external_face_project_dir }}.
+    </div>
+    {% endif %}
+
+    <section class="stats-grid monitor-stats-grid">
+        <article class="glass-card stat-card monitor-stat-card">
+            <div class="metric-icon cyan">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7h16l1 3v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9l1-3z"></path>
+                    <circle cx="12" cy="14" r="3"></circle>
+                </svg>
+            </div>
+            <div class="metric-copy">
+                <span class="stat-label">Total Cameras</span>
+                <strong id="totalCameraMetric">{{ stats.total_cameras }}</strong>
+            </div>
+        </article>
+
+        <article class="glass-card stat-card monitor-stat-card">
+            <div class="metric-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7h16l1 3v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9l1-3z"></path>
+                    <circle cx="12" cy="14" r="3"></circle>
+                </svg>
+            </div>
+            <div class="metric-copy">
+                <span class="stat-label">Online</span>
+                <strong id="activeStreamMetric">{{ stats.active_streams }}</strong>
+            </div>
+        </article>
+
+        <article class="glass-card stat-card monitor-stat-card">
+            <div class="metric-icon red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7h16l1 3v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9l1-3z"></path>
+                    <circle cx="12" cy="14" r="3"></circle>
+                </svg>
+            </div>
+            <div class="metric-copy">
+                <span class="stat-label">Offline</span>
+                <strong id="offlineMetric">{{ stats.offline_cameras }}</strong>
+            </div>
+        </article>
+
+        <article class="glass-card stat-card monitor-stat-card">
+            <div class="metric-icon amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 9v4"></path>
+                    <path d="M12 17h.01"></path>
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                </svg>
+            </div>
+            <div class="metric-copy">
+                <span class="stat-label">Active Alerts</span>
+                <strong id="alertsTodayMetric">{{ stats.alerts_today }}</strong>
+            </div>
+        </article>
+    </section>
+
+    <section class="monitor-main-grid">
+        <section class="monitor-feed-area">
+            <div class="section-heading monitor-section-heading">
+                <div>
+                    <h2>Camera Feeds</h2>
+                </div>
+                <span class="panel-pill" id="deviceCountChip">{{ stats.total_cameras }} devices</span>
+            </div>
+
+            <div class="camera-grid monitor-camera-grid">
+                {% if cameras %}
+                    {% for camera in cameras %}
+                    <article class="glass-card camera-card monitor-camera-card" data-camera-id="{{ camera.id }}">
+                        <div class="camera-card-head monitor-camera-head">
+                            <div>
+                                <h3>{{ camera.name }}</h3>
+                                <p>{{ camera.location }}</p>
+                            </div>
+                            <div class="camera-badges">
+                                <span class="status-pill status-{{ camera.status }} camera-status">{{ camera.status }}</span>
+                                <span class="recording-pill {% if camera.recording %}is-on{% endif %} camera-recording">
+                                    {% if camera.recording %}Alert Active{% else %}Idle{% endif %}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="camera-stream-frame monitor-stream-frame">
+                            <img src="/api/cameras/{{ camera.id }}/stream" alt="{{ camera.name }}">
+                        </div>
+
+                        <div class="camera-meta monitor-camera-meta">
+                            <div>
+                                <span>Location</span>
+                                <strong>{{ camera.location }}</strong>
+                            </div>
+                            <div>
+                                <span>Source</span>
+                                <strong>{{ camera.source }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="monitor-camera-foot">
+                            <div></div>
+                            <form method="post" action="/cameras/{{ camera.id }}/toggle">
+                                <button class="secondary-btn monitor-camera-btn" type="submit">
+                                    {% if camera.is_active %}Tat camera{% else %}Bat camera{% endif %}
+                                </button>
+                            </form>
+                        </div>
+
+                        <p class="recording-hint muted">
+                            {% if camera.recording_path %}
+                                Dang ghi vao {{ camera.recording_path }}
+                            {% else %}
+                                Video se duoc luu vao storage/recordings/camera_{{ camera.id }}/
+                            {% endif %}
+                        </p>
+                    </article>
+                    {% endfor %}
+                {% else %}
+                    <article class="glass-card empty-state monitor-empty-state">
+                        <div class="empty-icon">◌</div>
+                        <h3>Chua co camera nao</h3>
+                        <p>Them webcam `0` hoac RTSP camera de bat dau giam sat.</p>
+                    </article>
+                {% endif %}
+            </div>
+        </section>
+
+        <aside class="monitor-sidebar">
+            <section class="glass-card monitor-side-card" id="log-panel">
+                <div class="panel-head monitor-panel-head">
+                    <h2>Recent Alerts</h2>
+                    <span class="panel-count" id="logCount">{{ logs|length }}</span>
+                </div>
+                <div class="log-list monitor-log-list" id="logList">
+                    {% for log in logs %}
+                    <article class="log-item level-{{ log.level }}">
+                        <div class="log-head">
+                            <strong>{{ log.event_type }}</strong>
+                            <span>{{ log.created_at }}</span>
+                        </div>
+                        <p>{{ log.message }}</p>
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="glass-card monitor-side-card">
+                <div class="panel-head monitor-panel-head">
+                    <h2>Quick Actions</h2>
+                </div>
+                <div class="quick-actions-list">
+                    <button type="button" class="quick-action action-danger" data-scroll-target="camera-form-card">Add Camera</button>
+                    <button type="button" class="quick-action" data-scroll-target="face-form-card">Add Known Face</button>
+                    <button type="button" class="quick-action" data-scroll-target="library-card">Face Library</button>
+                    <button type="button" class="quick-action" data-scroll-target="log-panel">Live Alerts</button>
+                </div>
+            </section>
+        </aside>
+    </section>
+
+    <section class="monitor-control-center">
+        <div class="section-heading monitor-section-heading">
+            <div>
+                <h2>Control Center</h2>
+            </div>
+        </div>
+
+        <div class="monitor-control-grid">
+            <section class="glass-card control-card" id="camera-form-card">
+                <div class="panel-head monitor-panel-head">
+                    <h2>Them camera</h2>
+                    <span class="panel-pill">OpenCV</span>
+                </div>
+                <form class="stack-form" method="post" action="/cameras">
+                    <label>
+                        <span>Ten camera</span>
+                        <input type="text" name="name" placeholder="Camera cong chinh" required>
+                    </label>
+                    <label>
+                        <span>Nguon camera</span>
+                        <input type="text" name="source" placeholder="0 hoac rtsp://..." required>
+                    </label>
+                    <label>
+                        <span>Vi tri</span>
+                        <input type="text" name="location" placeholder="Tang 1 - cua ra vao">
+                    </label>
+                    <button class="primary-btn monitor-submit-btn" type="submit">Ket noi camera</button>
+                </form>
+            </section>
+
+            <section class="glass-card control-card" id="face-form-card">
+                <div class="panel-head monitor-panel-head">
+                    <h2>Known faces</h2>
+                    <span class="panel-pill">FaceNet</span>
+                </div>
+                <form class="stack-form" method="post" action="/faces" enctype="multipart/form-data">
+                    <label>
+                        <span>Ten nguoi</span>
+                        <input type="text" name="name" placeholder="Tran Thi B" required>
+                    </label>
+                    <label>
+                        <span>Anh khuon mat</span>
+                        <input type="file" name="image" accept="image/*" required>
+                    </label>
+                    <button class="primary-btn monitor-submit-btn" type="submit">Them khuon mat</button>
+                </form>
+            </section>
+
+            <section class="glass-card control-card" id="library-card">
+                <div class="panel-head monitor-panel-head">
+                    <h2>Face library</h2>
+                    <span class="panel-pill">{{ recognition_engine or 'none' }}</span>
+                </div>
+                <div class="engine-note muted">
+                    <strong>External project:</strong> {{ external_face_project_dir }}
+                </div>
+                <div class="face-list monitor-face-list">
+                    {% if known_faces %}
+                        {% for face in known_faces %}
+                        <div class="face-pill">
+                            <strong>{{ face.name }}</strong>
+                            <span>{{ face.created_at.strftime("%d/%m %H:%M") if face.created_at else "Da luu" }}</span>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="muted">Chua co khuon mat nao. Neu chua train, he thong se xem khuon mat la la `unknown`.</p>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}
+

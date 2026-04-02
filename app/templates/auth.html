@@ -1,0 +1,155 @@
+﻿{% extends "base.html" %}
+
+{% block title %}{% if mode == "register" %}Đăng ký{% elif mode == "forgot" %}Quên mật khẩu{% else %}Đăng nhập{% endif %} - SecureVision{% endblock %}
+{% block page %}auth{% endblock %}
+
+{% block body %}
+<div class="auth-shell">
+    <section class="glass-card auth-card">
+        <div class="auth-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"></path>
+                <path d="M9.5 12.5l1.7 1.7 3.6-4"></path>
+            </svg>
+        </div>
+
+        <h1 class="auth-title">Hệ thống An ninh</h1>
+        <p class="auth-subtitle">
+            {% if mode == "register" %}
+                Tạo tài khoản để bắt đầu.
+            {% elif mode == "forgot" %}
+                Nhập Gmail để nhận mã OTP, sau đó nhập mã và mật khẩu mới ngay tại đây.
+            {% else %}
+                Đăng nhập vào hệ thống.
+            {% endif %}
+        </p>
+
+        {% if error %}
+        <div class="alert-banner danger">{{ error }}</div>
+        {% endif %}
+
+        {% if success %}
+        <div class="alert-banner warning">{{ success }}</div>
+        {% endif %}
+
+        <div class="auth-tabs">
+            <a class="{% if mode == 'login' %}active{% endif %}" href="/login">Đăng nhập</a>
+            <a class="{% if mode == 'register' %}active{% endif %}" href="/register">Đăng ký</a>
+        </div>
+
+        {% if mode == "register" %}
+        <form class="auth-form" method="post" action="/register">
+            <label class="auth-field">
+                <span class="sr-only">Họ tên</span>
+                <input type="text" name="full_name" placeholder="Họ tên" aria-label="Họ tên" required>
+            </label>
+            <label class="auth-field">
+                <span class="sr-only">Email</span>
+                <input type="email" name="email" placeholder="Email" aria-label="Email" required>
+            </label>
+            <label class="auth-field">
+                <span class="sr-only">Mật khẩu</span>
+                <input type="password" name="password" placeholder="Mật khẩu" aria-label="Mật khẩu" required>
+            </label>
+            <label class="auth-field">
+                <span class="sr-only">Xác nhận mật khẩu</span>
+                <input type="password" name="confirm_password" placeholder="Xác nhận mật khẩu" aria-label="Xác nhận mật khẩu" required>
+            </label>
+            <button class="primary-btn auth-submit" type="submit">
+                <span class="auth-btn-icon">+</span>
+                <span>Tạo tài khoản</span>
+            </button>
+        </form>
+
+        <div class="auth-divider"><span>Hoặc</span></div>
+
+        <a class="auth-alt-btn" href="/login">
+            <span class="auth-alt-icon">→</span>
+            <span>Đã có tài khoản</span>
+        </a>
+
+        <div class="auth-switch muted">
+            <span>Bạn đã có tài khoản?</span>
+            <a href="/login">Đăng nhập ngay</a>
+        </div>
+        {% elif mode == "forgot" %}
+        <form class="auth-form" method="post" action="/forgot-password">
+            <label class="auth-field">
+                <span class="sr-only">Email</span>
+                <input type="email" name="email" placeholder="Email đã đăng ký" aria-label="Email" value="{{ email_value }}" required>
+            </label>
+            <button class="primary-btn auth-submit" type="submit">
+                <span class="auth-btn-icon">✉</span>
+                <span>Gửi mã OTP</span>
+            </button>
+        </form>
+
+        {% if awaiting_otp %}
+        <div class="auth-divider"><span>Nhập mã OTP</span></div>
+
+        <form class="auth-form" method="post" action="/forgot-password/verify">
+            <label class="auth-field">
+                <span class="sr-only">Email</span>
+                <input type="email" name="email" placeholder="Email đã đăng ký" aria-label="Email" value="{{ email_value }}" readonly required>
+            </label>
+            <label class="auth-field">
+                <span class="sr-only">Mã OTP</span>
+                <input type="text" name="otp_code" placeholder="Mã OTP 6 số" aria-label="Mã OTP" inputmode="numeric" maxlength="6" required>
+            </label>
+            <label class="auth-field">
+                <span class="sr-only">Mật khẩu mới</span>
+                <input type="password" name="new_password" placeholder="Mật khẩu mới" aria-label="Mật khẩu mới" required>
+            </label>
+            <label class="auth-field">
+                <span class="sr-only">Xác nhận mật khẩu mới</span>
+                <input type="password" name="confirm_password" placeholder="Xác nhận mật khẩu mới" aria-label="Xác nhận mật khẩu mới" required>
+            </label>
+            <button class="primary-btn auth-submit" type="submit">
+                <span class="auth-btn-icon">🔑</span>
+                <span>Xác nhận OTP và đổi mật khẩu</span>
+            </button>
+        </form>
+        {% endif %}
+
+        <div class="auth-divider"><span>Hoặc</span></div>
+
+        <a class="auth-alt-btn" href="/login">
+            <span class="auth-alt-icon">→</span>
+            <span>Quay lại đăng nhập</span>
+        </a>
+
+        <div class="auth-switch muted">
+            <span>Mã OTP sẽ được gửi tới đúng Gmail bạn vừa nhập.</span>
+            <a href="/login">Đăng nhập</a>
+        </div>
+        {% else %}
+        <form class="auth-form" method="post" action="/login">
+            <label class="auth-field">
+                <span class="sr-only">Email</span>
+                <input type="email" name="email" placeholder="Email" aria-label="Email" required>
+            </label>
+            <label class="auth-field">
+                <span class="sr-only">Mật khẩu</span>
+                <input type="password" name="password" placeholder="Mật khẩu" aria-label="Mật khẩu" required>
+            </label>
+            <button class="primary-btn auth-submit" type="submit">
+                <span class="auth-btn-icon">🔒</span>
+                <span>Đăng nhập</span>
+            </button>
+        </form>
+
+        <div class="auth-divider"><span>Hoặc</span></div>
+
+        <a class="auth-alt-btn" href="/forgot-password">
+            <span class="auth-alt-icon">🔑</span>
+            <span>Quên mật khẩu?</span>
+        </a>
+
+        <div class="auth-switch muted">
+            <span>Chưa có tài khoản?</span>
+            <a href="/register">Đăng ký ngay</a>
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+﻿.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.db
+.env
+storage/recordings/*
+storage/uploads/*
+storage/faces/*
+storage/embeddings/*
+!storage/recordings/.gitkeep
+!storage/uploads/.gitkeep
+!storage/faces/.gitkeep
+!storage/embeddings/.gitkeep
